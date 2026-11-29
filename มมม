@@ -1,0 +1,399 @@
+-- ==========================================
+-- สคริปต์เอ๋อ : Urban Reload Master Farm Hub (PC + Mobile | เฉพาะคีย์ใหม่ล่าสุดเท่านั้น)
+-- ==========================================
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+
+local localPlayer = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+local KEY_FILE_NAME = "Aeor_UrbanReload_Session.json"
+
+local FarmConfig = {
+	MenuKey = Enum.KeyCode.RightControl,
+	LockNPC = false,
+	AutoShoot = false,
+	ShootDelay = 0.05,
+	MaxDistance = 600,
+	SkeletonESP = false,
+	MenuVisible = true
+}
+
+-- ==========================================
+-- ฐานข้อมูลคีย์ชุดใหม่ล่าสุด (ไม่รวมคีย์เก่า)
+-- ==========================================
+local DatabaseKeys = {
+	PermanentKeys = {
+		"URP-8Q5W-4N9R-K2M7", "URP-3L7C-6X2P-B8W4", "URP-9K4J-2S8F-M5T1", "URP-6W2M-7R5L-C9N3", "URP-1N8P-5K3W-J7X6",
+		"URP-4F6S-9C2M-L8R4", "URP-7J3K-8W5N-P2B9", "URP-5C9L-4M7X-K6S2", "URP-2R6W-3J9P-N4F8", "URP-8M4N-7L2K-W5C1",
+		"URP-6S7P-2X8R-M3J9", "URP-3K5L-9W4C-B7N6", "URP-9W8J-5M2S-L4P7", "URP-1C2R-8N6K-W9F3", "URP-7L4M-6P3W-S5K8",
+		"URP-5N9X-2K7J-R4C6", "URP-2J6W-4L8M-P9S1", "URP-8K3C-7S5N-W2L4", "URP-4M7P-9R2J-K6X5", "URP-6W5L-3C8N-M1R9",
+		"URP-1R8K-6J4W-P7S2", "URP-9C2N-5M7L-K3W8", "URP-7S4W-8P6R-J2M5", "URP-3L9J-2K5C-N8W4", "URP-5K6M-7W3P-R4L9",
+		"URP-8N2R-4C9S-K6J1", "URP-6P7W-3L5J-M8C4", "URP-2C4K-9N8M-W5R7", "URP-9J5L-6S2P-K3N8", "URP-4W8R-7M3C-L6J2",
+		"URP-1M6N-5K9W-P4S7", "URP-7K3S-2J8L-C5M9", "URP-5R9W-4P6N-K2J3", "URP-8L2C-6M7S-W9P4", "URP-3J7K-9W4R-N1L6",
+		"URP-6N5M-8C2P-J4K7", "URP-2W4L-7S9K-M8R3", "URP-9P8R-3J5W-C6N2", "URP-4K6C-2M7L-S9W5", "URP-1S3N-8W6J-P4R7",
+		"URP-7M9L-5K2C-W8J6", "URP-5J2W-9R4P-L3N8", "URP-8C6K-7N3M-S5W1", "URP-3W4P-6L9J-K2R7", "URP-9N7S-2C5W-M8L4",
+		"URP-6L8M-4K3P-J7S9", "URP-2R5C-9W7N-L4K6", "URP-4J3W-8S6M-P1N5", "URP-1K9P-5L2R-W7C8", "URP-7W6N-3J8K-M4S2",
+		"URP-5C4L-9M6W-R8P3", "URP-8S2J-7K5N-C3L9", "URP-3M8W-4P2L-J6K5", "URP-9L5K-6N7C-W2R4", "URP-6J7R-2W9S-P8M1",
+		"URP-1N4C-8L3K-M5W7", "URP-7P6M-5S2J-K9L4", "URP-4W9L-3C8N-R6P2", "URP-2K5S-7J4W-L8M9", "URP-8M3N-6P9K-C1W5",
+		"URP-5L7J-2W4R-S6N8", "URP-3C9K-8M5L-P4J2", "URP-9W2P-6S7C-K5R1", "URP-6N4L-3K8J-W7M9", "URP-1J8R-5C2W-L6P4",
+		"URP-7S5M-9L6N-K3W2", "URP-4K2W-7P8J-C9S5", "URP-2M6L-4R3C-W8N7", "URP-8P9J-5K2S-L1M4", "URP-3W7C-6N4M-R5K8",
+		"URP-9L4S-2J8P-W6C3", "URP-6K5N-7M3L-J9R2", "URP-1C8W-4P6K-S2M7", "URP-7J2L-9S5W-N4P8", "URP-5M6R-3K7C-L8J1",
+		"URP-8W9P-2L4S-K6N5", "URP-3N5K-8J6M-W2R9", "URP-9C4J-7W2P-L5S6", "URP-6L7M-5R9K-C3W4", "URP-2S8W-4N6J-P1L7",
+		"URP-4P3K-9C5L-M8J2", "URP-1W6N-7S2R-K4C9", "URP-7K9L-3M8W-J5P6", "URP-5J4C-6P2N-S7L3", "URP-8R2W-9K5S-M4J6",
+		"URP-3L6P-7N4C-W9K1", "URP-9M8J-2W5L-P6R7", "URP-6C5S-4K9N-J2W8", "URP-1P7W-8L3M-K5S4", "URP-7N2K-5J6C-R8L9",
+		"URP-4S9L-3W7P-M6K2", "URP-2J6M-8C4N-W5R1", "URP-8K4W-6P9L-S3J7", "URP-5L3N-2R7K-C9M4", "URP-9W7J-4S5C-L8P6",
+		"URP-6M2P-9K8W-N1J5", "URP-1C5L-7J3R-K4W8", "URP-7R8W-2M6S-P9C3", "URP-4N6K-5L9J-W2M7", "URP-2S3C-8W4P-L6K9"
+	},
+
+	HourKeys = {
+		"URH-9X4K-7M2P-Q8", "URH-3W8N-5R6T-V2", "URH-7B2C-9L4F-K6", "URH-5Z8M-2X9P-J4", "URH-8Q3V-6N7R-D1",
+		"URH-2K9L-4W5S-H7", "URH-6F4T-8Y2B-C9", "URH-1P7X-3M9Z-N5", "URH-4R6J-9K2V-L8", "URH-9D2S-7W4F-T3",
+		"URH-3C8B-5N6P-Q1", "URH-7M4K-2X9L-R6", "URH-5V8Y-6T3Z-J2", "URH-8L2W-9F4S-D7", "URH-1N6P-7Q3K-B9",
+		"URH-4X9R-2M5V-H3", "URH-6Z3T-8C7L-W4", "URH-2B7K-5Y9J-P8", "URH-9S4F-3D6X-N1", "URH-5W8Q-7L2R-K6",
+		"URH-3P6M-9V4C-T2", "URH-7Y2Z-8B5N-J9", "URH-1K5R-4W6F-D3", "URH-8C9L-2P7X-S4", "URH-6T3V-5M8Q-B7",
+		"URH-2N7J-9K4Y-L1", "URH-4F8S-6W3R-Z5", "URH-9X2P-7C5M-V8", "URH-3D6B-8L4N-K2", "URH-7Q5T-2Y9F-J6",
+		"URH-5R8K-4X3W-P9", "URH-1M6V-9S7C-L4", "URH-8Z2N-5B3J-T7", "URH-6W4L-7K9R-D2", "URH-2P9F-3X6M-Q5",
+		"URH-4C7Y-8V2S-B8", "URH-9J5T-6N4K-W1", "URH-3L8R-2W7P-F6", "URH-7X4M-5C9Z-V3", "URH-5B6K-9J3L-R8",
+		"URH-1S9W-7F2N-P4", "URH-8D3V-4M6Y-K7", "URH-6P7C-2X8T-L5", "URH-2K4L-9B5W-J9", "URH-4N8R-3Z6F-S2",
+		"URH-9W6J-5Q2M-C7", "URH-3V2S-8K7P-X4", "URH-7F5Y-4L9B-N6", "URH-5M8T-2C6R-D1", "URH-1C4K-7W3Z-V8",
+		"URH-8J9P-6X5L-B3", "URH-6R2N-9F4M-W7", "URH-2L7W-5S8K-T5", "URH-4Y5B-3C9P-J2", "URH-9K8M-7V2R-L6",
+		"URH-3S6X-4N5F-Q9", "URH-7W2C-8J6T-P1", "URH-5Z9L-3K4B-M8", "URH-1F6R-9P7W-C4", "URH-8M4T-2Y5X-N7",
+		"URH-6B7K-5D8L-R3", "URH-2C3W-9S6J-V5", "URH-4P8N-7F2K-T9", "URH-9L5V-6X4M-B2", "URH-3R7J-2C8S-W6",
+		"URH-7K4F-9B5P-Z8", "URH-5W6M-3L7N-D4", "URH-1X8C-4T9K-J1", "URH-8S2P-6R5V-F7", "URH-6N9Y-7W3C-L5",
+		"URH-2M5K-8J4B-P3", "URH-4V7S-2N6X-R9", "URH-9C3L-5F8W-K6", "URH-3T6P-9K2M-J4", "URH-7B8R-4C5Y-S7",
+		"URH-5L2W-7X9N-V1", "URH-1K6J-3S4F-M8", "URH-8F9C-5P2L-T5", "URH-6W4T-8B7K-R2", "URH-2N7X-6M9J-C6",
+		"URH-4S5R-3L2W-P8", "URH-9P8K-7F6N-V4", "URH-3M2Y-5C4S-L9", "URH-7J6W-9R8B-K3", "URH-5C4N-2K7F-T6",
+		"URH-1L9S-6X5M-W2", "URH-8R7B-4P3J-C5", "URH-6K3F-8W9T-N1", "URH-2W5P-7M4L-S8", "URH-4X8J-2N6K-B4",
+		"URH-9S6C-5L3R-F7", "URH-3B7T-9W8P-M2", "URH-7F4K-6J5C-L9", "URH-5N2M-8X7S-R5", "URH-1P9W-4K3B-J6",
+		"URH-8C6R-7L2F-V3", "URH-6M5J-3T8N-K8", "URH-2L4S-9P6W-C1", "URH-4K7X-5B2R-M7", "URH-9W3F-8N6J-P5"
+	},
+
+	DayKeys = {
+		"URD-6K9P-3M7X-W4", "URD-2R8L-5C4B-N9", "URD-7T4W-8J2F-K6", "URD-5N3S-9P6V-L1", "URD-8X7K-2M5R-C8",
+		"URD-1B4F-6W9J-T3", "URD-9L2C-7S5N-P7", "URD-4M6R-3K8X-W2", "URD-6W9J-5L4B-F5", "URD-2P5T-8N7C-K9",
+		"URD-8C3K-4R6M-V1", "URD-5F7L-9W2S-J6", "URD-3J6N-7B4P-R8", "URD-7K2X-5M8L-C4", "URD-9S4W-6F3T-N7",
+		"URD-1R8B-2J5K-P2", "URD-6M5C-9L7W-X9", "URD-4W3N-8P6R-B5", "URD-2L7K-5S4F-J8", "URD-8T9J-3C2M-W6",
+		"URD-5P6R-7X8N-K3", "URD-3B2L-6K9W-F1", "URD-7N4M-5J3S-C7", "URD-9K8W-2P7R-L4", "URD-1C5F-4M6B-X9",
+		"URD-6S7J-8L2T-W5", "URD-4R3P-9N5K-C2", "URD-2X8W-6F4M-J7", "URD-8L5K-3B7S-P4", "URD-5T2N-7C9R-W8",
+		"URD-3M6J-4W5L-K1", "URD-7P9S-2K8F-B6", "URD-9W4C-6R3N-L5", "URD-1K7B-5M2J-X8", "URD-6F3L-8S9P-T4",
+		"URD-4N8W-7J5C-R2", "URD-2C5R-3K6M-W9", "URD-8J9L-5P4B-S6", "URD-5W2K-9N7F-L3", "URD-3R6T-4C8J-P7",
+		"URD-7B4M-2W5S-K5", "URD-9L8P-6X3R-C1", "URD-1S5K-7F9W-N8", "URD-6C2J-4M8L-B4", "URD-4W7R-5N6P-T9",
+		"URD-2K3S-8L9C-J2", "URD-8F6M-3W5K-R7", "URD-5N9B-7P2L-X4", "URD-3L4J-6C8W-S1", "URD-7W5K-9R3M-P6",
+		"URD-9P2C-4B7N-L8", "URD-1M8S-5K6J-W3", "URD-6R4F-2L9P-C5", "URD-4J7W-8N3K-B9", "URD-2S5L-6M4R-T2",
+		"URD-8K9P-7C2W-J6", "URD-5C3N-4R8L-F4", "URD-3W6B-9J5K-P8", "URD-7L2M-5S4C-W1", "URD-9R8K-6P7N-B5",
+		"URD-1F4J-3W9L-C7", "URD-6N5S-8K2M-R3", "URD-4P7C-5L6W-J9", "URD-2W3R-9B8N-K6", "URD-8M6K-4F5L-S2",
+		"URD-5L9J-7C3P-W8", "URD-3K4W-6R2M-N5", "URD-7S8B-5P9L-C1", "URD-9C2N-4J6W-R7", "URD-1R5K-8L3F-B4",
+		"URD-6W7M-2P4S-K9", "URD-4B3L-9N8C-J2", "URD-2F6K-5W7R-L6", "URD-8P9S-3M4J-C8", "URD-5J4C-7L2W-N3",
+		"URD-3N6R-8K5P-B7", "URD-7K2W-4F9L-S5", "URD-9M5B-6C3J-R1", "URD-1L8P-5N7W-K4", "URD-6C4K-2R9S-F8",
+		"URD-4W3J-7M5L-P2", "URD-2S9N-8B6K-C6", "URD-8R5L-4W3F-J9", "URD-5K7C-9P2M-W4", "URD-3J2W-6L8N-R6",
+		"URD-7F9K-5C4S-B1", "URD-9N4L-2R7W-P8", "URD-1W6M-8J5K-C3", "URD-6P3S-4F9L-N7", "URD-4K8C-7W2M-R5",
+		"URD-2B5J-9L6P-W9", "URD-8S7R-3K4N-C2", "URD-5M2L-6W8F-J4", "URD-3C9P-7N5K-B8", "URD-7W4K-2J6R-L1",
+		"URD-9F6S-8L3M-P5", "URD-1N8C-5W7K-R9", "URD-6K2L-4P9J-C4", "URD-4R5W-7S3N-B6", "URD-2J9M-6K8L-W3"
+	}
+}
+
+local function randomString(length)
+	local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	local result = ""
+	for i = 1, length do
+		local rand = math.random(1, #chars)
+		result = result .. chars:sub(rand, rand)
+	end
+	return result
+end
+
+local function getNowTimestamp()
+	local ok, serverNow = pcall(function()
+		return Workspace:GetServerTimeNow()
+	end)
+	if ok and type(serverNow) == "number" and serverNow > 0 then
+		return math.floor(serverNow)
+	end
+	return os.time()
+end
+
+local function makeDraggable(frame)
+	local dragging = false
+	local dragInput = nil
+	local dragStart = nil
+	local startPos = nil
+
+	frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	frame.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+local rootGui = Instance.new("ScreenGui")
+rootGui.Name = randomString(12)
+rootGui.ResetOnSpawn = false
+pcall(function() rootGui.Parent = CoreGui end)
+if not rootGui.Parent then
+	rootGui.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+
+-- ==========================================
+-- ฟังก์ชันตรวจสอบเฉพาะคีย์ชุดใหม่และบันทึกลงไฟล์เซสชันเดิม
+-- ==========================================
+local function verifyAndConsumeKey(inputKey)
+	for i, k in ipairs(DatabaseKeys.PermanentKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.PermanentKeys, i)
+			return nil, "คีย์ถาวร (PermanentKey)"
+		end
+	end
+
+	for i, k in ipairs(DatabaseKeys.DayKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.DayKeys, i)
+			return 86400, "คีย์รายวัน (DayKey)"
+		end
+	end
+
+	for i, k in ipairs(DatabaseKeys.HourKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.HourKeys, i)
+			return 3600, "คีย์รายชั่วโมง (HourKey)"
+		end
+	end
+
+	return nil, nil
+end
+
+local function isKeyInNewDatabase(keyStr)
+	for _, k in ipairs(DatabaseKeys.PermanentKeys) do
+		if k == keyStr then return true end
+	end
+	for _, k in ipairs(DatabaseKeys.DayKeys) do
+		if k == keyStr then return true end
+	end
+	for _, k in ipairs(DatabaseKeys.HourKeys) do
+		if k == keyStr then return true end
+	end
+	return false
+end
+
+local function saveSession(keyCode, durationSec, keyLabel)
+	if typeof(writefile) == "function" then
+		local now = getNowTimestamp()
+		pcall(function()
+			writefile(KEY_FILE_NAME, HttpService:JSONEncode({
+				key = keyCode,
+				keyType = keyLabel,
+				activatedAt = now,
+				expiresAt = durationSec and (now + durationSec) or nil
+			}))
+		end)
+	end
+end
+
+local function hasValidSession()
+	if typeof(isfile) == "function" and typeof(readfile) == "function" and isfile(KEY_FILE_NAME) then
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode(readfile(KEY_FILE_NAME))
+		end)
+		if ok and type(data) == "table" and type(data.key) == "string" then
+			-- อนุญาตเฉพาะคีย์ที่อยู่ในชุดใหม่ล่าสุดเท่านั้น (ไม่รับคีย์เก่า)
+			if not isKeyInNewDatabase(data.key) then
+				return false
+			end
+			if not data.expiresAt then
+				return true
+			end
+			return getNowTimestamp() < data.expiresAt
+		end
+	end
+	return false
+end
+
+-- ==========================================
+-- หน้าต่างใส่คีย์ (PC + Mobile)
+-- ==========================================
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0, 310, 0, 160)
+keyFrame.Position = UDim2.new(0.5, -155, 0.5, -80)
+keyFrame.BackgroundColor3 = Color3.fromRGB(20, 16, 30)
+keyFrame.BorderSizePixel = 0
+keyFrame.Visible = false
+keyFrame.Parent = rootGui
+makeDraggable(keyFrame)
+
+Instance.new("UICorner", keyFrame).CornerRadius = UDim.new(0, 10)
+local keyStroke = Instance.new("UIStroke", keyFrame)
+keyStroke.Color = Color3.fromRGB(145, 75, 255)
+keyStroke.Thickness = 1.4
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, -20, 0, 24)
+keyTitle.Position = UDim2.new(0, 10, 0, 8)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Text = "URBAN RELOAD HUB - KEY SYSTEM"
+keyTitle.TextColor3 = Color3.fromRGB(190, 155, 255)
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.TextSize = 13
+keyTitle.TextXAlignment = Enum.TextXAlignment.Left
+keyTitle.Parent = keyFrame
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -20, 0, 20)
+statusLabel.Position = UDim2.new(0, 10, 0, 32)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "ใช้เฉพาะคีย์ชุดใหม่เท่านั้น (รองรับ PC & มือถือ)"
+statusLabel.TextColor3 = Color3.fromRGB(210, 210, 225)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 11
+statusLabel.TextXAlignment = Enum.TextXAlignment.Left
+statusLabel.Parent = keyFrame
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(1, -20, 0, 36)
+keyBox.Position = UDim2.new(0, 10, 0, 58)
+keyBox.BackgroundColor3 = Color3.fromRGB(32, 26, 46)
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.PlaceholderText = "วางหรือพิมพ์คีย์ชุดใหม่ที่นี่..."
+keyBox.PlaceholderColor3 = Color3.fromRGB(145, 145, 170)
+keyBox.Text = ""
+keyBox.ClearTextOnFocus = false
+keyBox.Font = Enum.Font.GothamBold
+keyBox.TextSize = 12
+keyBox.Parent = keyFrame
+Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0, 7)
+
+local confirmBtn = Instance.new("TextButton")
+confirmBtn.Size = UDim2.new(1, -20, 0, 36)
+confirmBtn.Position = UDim2.new(0, 10, 0, 104)
+confirmBtn.BackgroundColor3 = Color3.fromRGB(120, 60, 240)
+confirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+confirmBtn.Text = "ยืนยันคีย์"
+confirmBtn.Font = Enum.Font.GothamBold
+confirmBtn.TextSize = 13
+confirmBtn.Parent = keyFrame
+Instance.new("UICorner", confirmBtn).CornerRadius = UDim.new(0, 7)
+
+-- ==========================================
+-- เมนูหลัก (PC กด RightControl ได้ + มือถือ/PC ลากได้)
+-- ==========================================
+local hubFrame = Instance.new("Frame")
+hubFrame.Size = UDim2.new(0, 280, 0, 190)
+hubFrame.Position = UDim2.new(0.5, -140, 0.5, -95)
+hubFrame.BackgroundColor3 = Color3.fromRGB(20, 16, 30)
+hubFrame.BorderSizePixel = 0
+hubFrame.Visible = false
+hubFrame.Parent = rootGui
+makeDraggable(hubFrame)
+
+Instance.new("UICorner", hubFrame).CornerRadius = UDim.new(0, 10)
+local hubStroke = Instance.new("UIStroke", hubFrame)
+hubStroke.Color = Color3.fromRGB(190, 45, 75)
+hubStroke.Thickness = 1.4
+
+local hubTitle = Instance.new("TextLabel")
+hubTitle.Size = UDim2.new(1, -20, 0, 26)
+hubTitle.Position = UDim2.new(0, 10, 0, 8)
+hubTitle.BackgroundTransparency = 1
+hubTitle.Text = "URBAN RELOAD HUB (PC / MOBILE)"
+hubTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+hubTitle.Font = Enum.Font.GothamBold
+hubTitle.TextSize = 13
+hubTitle.TextXAlignment = Enum.TextXAlignment.Left
+hubTitle.Parent = hubFrame
+
+local function createToggle(text, yPos, configKey)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -20, 0, 34)
+	btn.Position = UDim2.new(0, 10, 0, yPos)
+	btn.BackgroundColor3 = Color3.fromRGB(36, 28, 52)
+	btn.TextColor3 = Color3.fromRGB(240, 240, 255)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.Text = text .. ": OFF"
+	btn.Parent = hubFrame
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+
+	btn.MouseButton1Click:Connect(function()
+		FarmConfig[configKey] = not FarmConfig[configKey]
+		btn.Text = text .. ": " .. (FarmConfig[configKey] and "ON" or "OFF")
+		btn.BackgroundColor3 = FarmConfig[configKey] and Color3.fromRGB(165, 35, 65) or Color3.fromRGB(36, 28, 52)
+	end)
+end
+
+createToggle("Lock NPC", 42, "LockNPC")
+createToggle("Auto Shoot", 82, "AutoShoot")
+createToggle("Skeleton ESP", 122, "SkeletonESP")
+
+local pcHint = Instance.new("TextLabel")
+pcHint.Size = UDim2.new(1, -20, 0, 20)
+pcHint.Position = UDim2.new(0, 10, 0, 162)
+pcHint.BackgroundTransparency = 1
+pcHint.Text = "PC: กด RightControl เพื่อพับ/กางเมนู"
+pcHint.TextColor3 = Color3.fromRGB(165, 150, 195)
+pcHint.Font = Enum.Font.Gotham
+pcHint.TextSize = 11
+pcHint.TextXAlignment = Enum.TextXAlignment.Left
+pcHint.Parent = hubFrame
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == FarmConfig.MenuKey and hubFrame.Visible then
+		FarmConfig.MenuVisible = not FarmConfig.MenuVisible
+		hubFrame.Visible = FarmConfig.MenuVisible
+	end
+end)
+
+local function unlockHub()
+	keyFrame.Visible = false
+	FarmConfig.MenuVisible = true
+	hubFrame.Visible = true
+end
+
+confirmBtn.MouseButton1Click:Connect(function()
+	local cleanKey = string.gsub(keyBox.Text, "^%s*(.-)%s*$", "%1")
+	local durationSec, label = verifyAndConsumeKey(cleanKey)
+	if durationSec ~= nil or label ~= nil then
+		saveSession(cleanKey, durationSec, label)
+		statusLabel.Text = "ผ่าน (" .. label .. ") กำลังเปิดเมนู..."
+		statusLabel.TextColor3 = Color3.fromRGB(120, 255, 175)
+		task.wait(0.2)
+		unlockHub()
+	else
+		statusLabel.Text = "คีย์ไม่ถูกต้องหรือเป็นคีย์เก่า"
+		statusLabel.TextColor3 = Color3.fromRGB(255, 115, 115)
+	end
+end)
+
+if hasValidSession() then
+	unlockHub()
+else
+	keyFrame.Visible = true
+end
