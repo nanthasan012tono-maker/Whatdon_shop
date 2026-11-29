@@ -1,0 +1,317 @@
+-- ==========================================
+-- สคริปต์แยก : หน้าต่างใส่คีย์ + ตัวเช็กเวลาคีย์ (Standalone)
+-- ==========================================
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+
+local localPlayer = Players.LocalPlayer
+local KEY_FILE_NAME = "Aeor_UrbanReload_Session.json"
+
+-- กำหนดคีย์และระยะเวลา (วินาที) | ถ้าเป็น nil = คีย์ถาวร
+local ValidKeys = {
+	["AEOR-1H-TEST"]   = { keyType = "คีย์ 1 ชั่วโมง", duration = 3600 },
+	["AEOR-1D-VIP"]    = { keyType = "คีย์ 1 วัน",     duration = 86400 },
+	["AEOR-7D-PRO"]    = { keyType = "คีย์ 7 วัน",     duration = 604800 },
+	["AEOR-PERM-2026"] = { keyType = "คีย์ถาวร",      duration = nil },
+}
+
+local function randomName(length)
+	local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	local out = ""
+	for i = 1, length do
+		local idx = math.random(1, #chars)
+		out = out .. chars:sub(idx, idx)
+	end
+	return out
+end
+
+local function getNowTimestamp()
+	local ok, serverNow = pcall(function()
+		return Workspace:GetServerTimeNow()
+	end)
+	if ok and type(serverNow) == "number" and serverNow > 0 then
+		return math.floor(serverNow)
+	end
+	return os.time()
+end
+
+local function formatDuration(seconds)
+	if not seconds then
+		return "ถาวร (ไม่จำกัดเวลา)"
+	end
+	if seconds <= 0 then
+		return "หมดเวลาแล้ว"
+	end
+	local days = math.floor(seconds / 86400)
+	local hours = math.floor((seconds % 86400) / 3600)
+	local mins = math.floor((seconds % 3600) / 60)
+	local secs = seconds % 60
+	return string.format("%dวัน %02d:%02d:%02d", days, hours, mins, secs)
+end
+
+local function saveSessionFile(keyCode, keyData)
+	if not writefile then return end
+	local now = getNowTimestamp()
+	local payload = {
+		key = keyCode,
+		keyType = keyData.keyType,
+		activatedAt = now,
+		expiresAt = keyData.duration and (now + keyData.duration) or nil,
+	}
+	pcall(function()
+		writefile(KEY_FILE_NAME, HttpService:JSONEncode(payload))
+	end)
+end
+
+local function readSessionFile()
+	if not (isfile and readfile) then
+		return nil, "Executor นี้ไม่รองรับการอ่านไฟล์เซสชัน"
+	end
+	if not isfile(KEY_FILE_NAME) then
+		return nil, "ไม่พบไฟล์เซสชันคีย์"
+	end
+	local ok, decoded = pcall(function()
+		return HttpService:JSONDecode(readfile(KEY_FILE_NAME))
+	end)
+	if ok and type(decoded) == "table" then
+		return decoded, nil
+	end
+	return nil, "ไฟล์เซสชันคีย์เสียหาย"
+end
+
+local function getKeyTimeStatus()
+	local session, err = readSessionFile()
+	if not session then
+		return false, err or "ยังไม่มีคีย์ที่เปิดใช้งาน"
+	end
+
+	local keyLabel = session.keyType or "คีย์ที่ใช้งาน"
+	if not session.expiresAt then
+		return true, string.format("[%s] ใช้งานได้ | เหลือเวลา: ถาวร", keyLabel)
+	end
+
+	local remaining = session.expiresAt - getNowTimestamp()
+	if remaining <= 0 then
+		return false, string.format("[%s] หมดเวลาแล้ว", keyLabel)
+	end
+
+	return true, string.format("[%s] ใช้งานได้ | เหลือเวลา: %s", keyLabel, formatDuration(remaining))
+end
+
+-- สร้าง ScreenGui หลัก
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = randomName(12)
+screenGui.ResetOnSpawn = false
+pcall(function() screenGui.Parent = CoreGui end)
+if not screenGui.Parent then
+	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+
+-- ==========================================
+-- ส่วนที่ 1 : หน้าต่างตัวเช็กเวลาคีย์ (KeyTimerPanel)
+-- ==========================================
+local timerPanel = Instance.new("Frame")
+timerPanel.Name = "KeyTimerPanel"
+timerPanel.Size = UDim2.new(0, 300, 0, 126)
+timerPanel.Position = UDim2.new(0.5, -150, 0, 24)
+timerPanel.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+timerPanel.BorderSizePixel = 0
+timerPanel.Active = true
+timerPanel.Draggable = true
+timerPanel.Visible = false
+timerPanel.Parent = screenGui
+
+local timerCorner = Instance.new("UICorner")
+timerCorner.CornerRadius = UDim.new(0, 10)
+timerCorner.Parent = timerPanel
+
+local timerStroke = Instance.new("UIStroke")
+timerStroke.Color = Color3.fromRGB(130, 85, 255)
+timerStroke.Thickness = 1.2
+timerStroke.Parent = timerPanel
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -20, 0, 20)
+titleLabel.Position = UDim2.new(0, 10, 0, 6)
+titleLabel.BackgroundTransparency = 1
+titleLabel.TextColor3 = Color3.fromRGB(175, 150, 255)
+titleLabel.TextSize = 12
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Text = "ตัวเช็กเวลาคีย์ (KEY TIME CHECKER)"
+titleLabel.Parent = timerPanel
+
+local infoLabel = Instance.new("TextLabel")
+infoLabel.Size = UDim2.new(1, -20, 0, 30)
+infoLabel.Position = UDim2.new(0, 10, 0, 26)
+infoLabel.BackgroundTransparency = 1
+infoLabel.TextColor3 = Color3.fromRGB(240, 240, 250)
+infoLabel.TextSize = 12
+infoLabel.TextWrapped = true
+infoLabel.Font = Enum.Font.GothamMedium
+infoLabel.TextXAlignment = Enum.TextXAlignment.Left
+infoLabel.Text = "กำลังตรวจสอบ..."
+infoLabel.Parent = timerPanel
+
+local refreshBtn = Instance.new("TextButton")
+refreshBtn.Size = UDim2.new(1, -20, 0, 26)
+refreshBtn.Position = UDim2.new(0, 10, 0, 60)
+refreshBtn.BackgroundColor3 = Color3.fromRGB(110, 65, 240)
+refreshBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+refreshBtn.TextSize = 12
+refreshBtn.Font = Enum.Font.GothamBold
+refreshBtn.Text = "รีเฟรชเวลาคีย์"
+refreshBtn.Parent = timerPanel
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 7)
+btnCorner.Parent = refreshBtn
+
+local changeKeyBtn = Instance.new("TextButton")
+changeKeyBtn.Size = UDim2.new(1, -20, 0, 24)
+changeKeyBtn.Position = UDim2.new(0, 10, 0, 92)
+changeKeyBtn.BackgroundColor3 = Color3.fromRGB(42, 34, 58)
+changeKeyBtn.TextColor3 = Color3.fromRGB(210, 195, 255)
+changeKeyBtn.TextSize = 11
+changeKeyBtn.Font = Enum.Font.GothamBold
+changeKeyBtn.Text = "เปลี่ยนคีย์ใหม่"
+changeKeyBtn.Parent = timerPanel
+
+local changeCorner = Instance.new("UICorner")
+changeCorner.CornerRadius = UDim.new(0, 7)
+changeCorner.Parent = changeKeyBtn
+
+-- ==========================================
+-- ส่วนที่ 2 : หน้าต่างใส่คีย์ (KeyInputPanel)
+-- ==========================================
+local keyPanel = Instance.new("Frame")
+keyPanel.Name = "KeyInputPanel"
+keyPanel.Size = UDim2.new(0, 300, 0, 165)
+keyPanel.Position = UDim2.new(0.5, -150, 0.5, -82)
+keyPanel.BackgroundColor3 = Color3.fromRGB(22, 22, 32)
+keyPanel.BorderSizePixel = 0
+keyPanel.Active = true
+keyPanel.Draggable = true
+keyPanel.Visible = false
+keyPanel.Parent = screenGui
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 10)
+keyCorner.Parent = keyPanel
+
+local keyStroke = Instance.new("UIStroke")
+keyStroke.Color = Color3.fromRGB(130, 85, 255)
+keyStroke.Thickness = 1.4
+keyStroke.Parent = keyPanel
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, -20, 0, 24)
+keyTitle.Position = UDim2.new(0, 10, 0, 8)
+keyTitle.BackgroundTransparency = 1
+keyTitle.TextColor3 = Color3.fromRGB(175, 150, 255)
+keyTitle.TextSize = 13
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.TextXAlignment = Enum.TextXAlignment.Left
+keyTitle.Text = "กรอกคีย์เพื่อเข้าใช้งาน (KEY SYSTEM)"
+keyTitle.Parent = keyPanel
+
+local keyStatus = Instance.new("TextLabel")
+keyStatus.Size = UDim2.new(1, -20, 0, 20)
+keyStatus.Position = UDim2.new(0, 10, 0, 32)
+keyStatus.BackgroundTransparency = 1
+keyStatus.TextColor3 = Color3.fromRGB(200, 200, 220)
+keyStatus.TextSize = 11
+keyStatus.Font = Enum.Font.Gotham
+keyStatus.TextXAlignment = Enum.TextXAlignment.Left
+keyStatus.Text = "ใส่คีย์ของคุณด้านล่างแล้วกดยืนยัน"
+keyStatus.Parent = keyPanel
+
+local keyInput = Instance.new("TextBox")
+keyInput.Size = UDim2.new(1, -20, 0, 36)
+keyInput.Position = UDim2.new(0, 10, 0, 58)
+keyInput.BackgroundColor3 = Color3.fromRGB(32, 32, 46)
+keyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyInput.PlaceholderText = "พิมพ์คีย์ที่นี่..."
+keyInput.PlaceholderColor3 = Color3.fromRGB(140, 140, 165)
+keyInput.Text = ""
+keyInput.ClearTextOnFocus = false
+keyInput.TextSize = 13
+keyInput.Font = Enum.Font.GothamBold
+keyInput.Parent = keyPanel
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
+inputCorner.Parent = keyInput
+
+local verifyBtn = Instance.new("TextButton")
+verifyBtn.Size = UDim2.new(1, -20, 0, 34)
+verifyBtn.Position = UDim2.new(0, 10, 0, 104)
+verifyBtn.BackgroundColor3 = Color3.fromRGB(110, 65, 240)
+verifyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+verifyBtn.TextSize = 13
+verifyBtn.Font = Enum.Font.GothamBold
+verifyBtn.Text = "ยืนยันคีย์"
+verifyBtn.Parent = keyPanel
+
+local verifyCorner = Instance.new("UICorner")
+verifyCorner.CornerRadius = UDim.new(0, 8)
+verifyCorner.Parent = verifyBtn
+
+-- ==========================================
+-- การเชื่อมต่อปุ่มและการอัปเดตสถานะ
+-- ==========================================
+local function updateDisplay()
+	local active, text = getKeyTimeStatus()
+	infoLabel.Text = text
+	infoLabel.TextColor3 = active and Color3.fromRGB(125, 255, 175) or Color3.fromRGB(255, 120, 120)
+end
+
+verifyBtn.MouseButton1Click:Connect(function()
+	local entered = string.gsub(keyInput.Text, "^%s*(.-)%s*$", "%1")
+	local keyData = ValidKeys[entered]
+	if keyData then
+		saveSessionFile(entered, keyData)
+		keyStatus.Text = "คีย์ถูกต้อง! กำลังเปิดตัวเช็กเวลา..."
+		keyStatus.TextColor3 = Color3.fromRGB(125, 255, 175)
+		task.wait(0.2)
+		keyPanel.Visible = false
+		timerPanel.Visible = true
+		updateDisplay()
+	else
+		keyStatus.Text = "คีย์ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง"
+		keyStatus.TextColor3 = Color3.fromRGB(255, 120, 120)
+	end
+end)
+
+changeKeyBtn.MouseButton1Click:Connect(function()
+	timerPanel.Visible = false
+	keyInput.Text = ""
+	keyStatus.Text = "กรอกคีย์ใหม่ที่ต้องการใช้งาน"
+	keyStatus.TextColor3 = Color3.fromRGB(200, 200, 220)
+	keyPanel.Visible = true
+end)
+
+refreshBtn.MouseButton1Click:Connect(updateDisplay)
+
+-- ตรวจสอบตอนเริ่มรัน: ถ้ามีคีย์ที่ยังไม่หมดอายุให้เปิดหน้าเช็กเวลาเลย ถ้าไม่มีให้เปิดหน้าใส่คีย์
+local initialActive = getKeyTimeStatus()
+if initialActive then
+	timerPanel.Visible = true
+	updateDisplay()
+else
+	keyPanel.Visible = true
+end
+
+task.spawn(function()
+	while task.wait(1) do
+		if timerPanel.Parent then
+			if timerPanel.Visible then
+				updateDisplay()
+			end
+		else
+			break
+		end
+	end
+end)
