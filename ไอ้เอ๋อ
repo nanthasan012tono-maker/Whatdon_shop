@@ -1,0 +1,495 @@
+-- ==========================================
+-- สคริปต์เอ๋อ : Urban Reload Master Farm Hub (Owner Key Multi-use + 100 Permanent Single-use)
+-- ==========================================
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+
+local localPlayer = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+
+local KEY_FILE_NAME = "Aeor_UrbanReload_Session.json"
+
+local FarmConfig = {
+	MenuKey = Enum.KeyCode.RightControl,
+	LockNPC = false,          
+	AutoShoot = false,        
+	ShootDelay = 0.05,        
+	MaxDistance = 600,        
+	SkeletonESP = false,      
+	MenuVisible = true
+}
+
+-- ==========================================
+-- ฐานข้อมูลคีย์
+-- ==========================================
+local DatabaseKeys = {
+	-- คีย์มาสเตอร์เจ้าของ (ใช้ซ้ำได้หลายคน / ตลอดชีพ / ไม่ถูกลบ)
+	OwnerKey = "OWNER-KEY-URBAN-9999",
+	
+	-- คีย์ถาวร 100 ปี (ใช้แล้วลบออกทันที 1 คนต่อ 1 คีย์)
+	PermanentKeys = {
+		"PERM-CENTURY-001-XQ", "PERM-CENTURY-002-AB", "PERM-CENTURY-003-ZX", "PERM-CENTURY-004-LM", "PERM-CENTURY-005-QQ",
+		"PERM-CENTURY-006-TY", "PERM-CENTURY-007-UI", "PERM-CENTURY-008-OP", "PERM-CENTURY-009-AS", "PERM-CENTURY-010-DF",
+		"PERM-CENTURY-011-GH", "PERM-CENTURY-012-JK", "PERM-CENTURY-013-LZ", "PERM-CENTURY-014-XC", "PERM-CENTURY-015-BN",
+		"PERM-CENTURY-016-QW", "PERM-CENTURY-017-RT", "PERM-CENTURY-018-UI", "PERM-CENTURY-019-AD", "PERM-CENTURY-020-FG",
+		"PERM-CENTURY-021-JK", "PERM-CENTURY-022-ZX", "PERM-CENTURY-023-VB", "PERM-CENTURY-024-PO", "PERM-CENTURY-025-LK",
+		"PERM-CENTURY-026-HG", "PERM-CENTURY-027-DS", "PERM-CENTURY-028-RE", "PERM-CENTURY-029-QA", "PERM-CENTURY-030-WS",
+		"PERM-CENTURY-031-ED", "PERM-CENTURY-032-RF", "PERM-CENTURY-033-TG", "PERM-CENTURY-034-YH", "PERM-CENTURY-035-UJ",
+		"PERM-CENTURY-036-IK", "PERM-CENTURY-037-OP", "PERM-CENTURY-038-ZZ", "PERM-CENTURY-039-XX", "PERM-CENTURY-040-CC",
+		"PERM-CENTURY-041-VV", "PERM-CENTURY-042-BB", "PERM-CENTURY-043-NN", "PERM-CENTURY-044-MM", "PERM-CENTURY-045-AA",
+		"PERM-CENTURY-046-SS", "PERM-CENTURY-047-DD", "PERM-CENTURY-048-FF", "PERM-CENTURY-049-GG", "PERM-CENTURY-050-HH",
+		"PERM-CENTURY-051-JJ", "PERM-CENTURY-052-KK", "PERM-CENTURY-053-LL", "PERM-CENTURY-054-QQ", "PERM-CENTURY-055-WW",
+		"PERM-CENTURY-056-EE", "PERM-CENTURY-057-RR", "PERM-CENTURY-058-TT", "PERM-CENTURY-059-YY", "PERM-CENTURY-060-UU",
+		"PERM-CENTURY-061-II", "PERM-CENTURY-062-OO", "PERM-CENTURY-063-PP", "PERM-CENTURY-064-M1", "PERM-CENTURY-065-M2",
+		"PERM-CENTURY-066-M3", "PERM-CENTURY-067-M4", "PERM-CENTURY-068-M5", "PERM-CENTURY-069-M6", "PERM-CENTURY-070-M7",
+		"PERM-CENTURY-071-M8", "PERM-CENTURY-072-M9", "PERM-CENTURY-073-N1", "PERM-CENTURY-074-N2", "PERM-CENTURY-075-N3",
+		"PERM-CENTURY-076-N4", "PERM-CENTURY-077-N5", "PERM-CENTURY-078-N6", "PERM-CENTURY-079-N7", "PERM-CENTURY-080-N8",
+		"PERM-CENTURY-081-N9", "PERM-CENTURY-082-P1", "PERM-CENTURY-083-P2", "PERM-CENTURY-084-P3", "PERM-CENTURY-085-P4",
+		"PERM-CENTURY-086-P5", "PERM-CENTURY-087-P6", "PERM-CENTURY-088-P7", "PERM-CENTURY-089-P8", "PERM-CENTURY-090-P9",
+		"PERM-CENTURY-091-K1", "PERM-CENTURY-092-K2", "PERM-CENTURY-093-K3", "PERM-CENTURY-094-K4", "PERM-CENTURY-095-K5",
+		"PERM-CENTURY-096-K6", "PERM-CENTURY-097-K7", "PERM-CENTURY-098-K8", "PERM-CENTURY-099-K9", "PERM-CENTURY-100-FIN"
+	},
+	HourKeys = {
+		"URH-9X4K-7M2P-Q8", "URH-3W8N-5R6T-V2", "URH-7B2C-9L4F-K6", "URH-5Z8M-2X9P-J4", "URH-8Q3V-6N7R-D1",
+		"URH-2K9L-4W5S-H7", "URH-6F4T-8Y2B-C9", "URH-1P7X-3M9Z-N5", "URH-4R6J-9K2V-L8", "URH-9D2S-7W4F-T3",
+		"URH-3C8B-5N6P-Q1", "URH-7M4K-2X9L-R6", "URH-5V8Y-6T3Z-J2", "URH-8L2W-9F4S-D7", "URH-1N6P-7Q3K-B9",
+		"URH-4X9R-2M5V-H3", "URH-6Z3T-8C7L-W4", "URH-2B7K-5Y9J-P8", "URH-9S4F-3D6X-N1", "URH-5W8Q-7L2R-K6",
+		"URH-3P6M-9V4C-T2", "URH-7Y2Z-8B5N-J9", "URH-1K5R-4W6F-D3", "URH-8C9L-2P7X-S4", "URH-6T3V-5M8Q-B7",
+		"URH-2N7J-9K4Y-L1", "URH-4F8S-6W3R-Z5", "URH-9X2P-7C5M-V8", "URH-3D6B-8L4N-K2", "URH-7Q5T-2Y9F-J6",
+		"URH-5R8K-4X3W-P9", "URH-1M6V-9S7C-L4", "URH-8Z2N-5B3J-T7", "URH-6W4L-7K9R-D2", "URH-2P9F-3X6M-Q5",
+		"URH-4C7Y-8V2S-B8", "URH-9J5T-6N4K-W1", "URH-3L8R-2W7P-F6", "URH-7X4M-5C9Z-V3", "URH-5B6K-9J3L-R8",
+		"URH-1S9W-7F2N-P4", "URH-8D3V-4M6Y-K7", "URH-6P7C-2X8T-L5", "URH-2K4L-9B5W-J9", "URH-4N8R-3Z6F-S2",
+		"URH-9W6J-5Q2M-C7", "URH-3V2S-8K7P-X4", "URH-7F5Y-4L9B-N6", "URH-5M8T-2C6R-D1", "URH-1C4K-7W3Z-V8"
+	},
+	DayKeys = {
+		"URD-6K9P-3M7X-W4", "URD-2R8L-5C4B-N9", "URD-7T4W-8J2F-K6", "URD-5N3S-9P6V-L1", "URD-8X7K-2M5R-C8",
+		"URD-1B4F-6W9J-T3", "URD-9L2C-7S5N-P7", "URD-4M6R-3K8X-W2", "URD-6W9J-5L4B-F5", "URD-2P5T-8N7C-K9",
+		"URD-8C3K-4R6M-V1", "URD-5F7L-9W2S-J6", "URD-3J6N-7B4P-R8", "URD-7K2X-5M8L-C4", "URD-9S4W-6F3T-N7",
+		"URD-1R8B-2J5K-P2", "URD-6M5C-9L7W-X9", "URD-4W3N-8P6R-B5", "URD-2L7K-5S4F-J8", "URD-8T9J-3C2M-W6",
+		"URD-5P6R-7X8N-K3", "URD-3B2L-6K9W-F1", "URD-7N4M-5J3S-C7", "URD-9K8W-2P7R-L4", "URD-1C5F-4M6B-X9",
+		"URD-6S7J-8L2T-W5", "URD-4R3P-9N5K-C2", "URD-2X8W-6F4M-J7", "URD-8L5K-3B7S-P4", "URD-5T2N-7C9R-W8",
+		"URD-3M6J-4W5L-K1", "URD-7P9S-2K8F-B6", "URD-9W4C-6R3N-L5", "URD-1K7B-5M2J-X8", "URD-6F3L-8S9P-T4",
+		"URD-4N8W-7J5C-R2", "URD-2C5R-3K6M-W9", "URD-8J9L-5P4B-S6", "URD-5W2K-9N7F-L3", "URD-3R6T-4C8J-P7",
+		"URD-7B4M-2W5S-K5", "URD-9L8P-6X3R-C1", "URD-1S5K-7F9W-N8", "URD-6C2J-4M8L-B4", "URD-4W7R-5N6P-T9",
+		"URD-2K3S-8L9C-J2", "URD-8F6M-3W5K-R7", "URD-5N9B-7P2L-X4", "URD-3L4J-6C8W-S1", "URD-7W5K-9R3M-P6"
+	}
+}
+
+local currentTarget = nil
+local activeSkeletons = {}
+local lastShotTime = 0
+
+local function randomString(length)
+	local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	local result = ""
+	for i = 1, length do
+		local rand = math.random(1, #chars)
+		result = result .. chars:sub(rand, rand)
+	end
+	return result
+end
+
+local rootGui = Instance.new("ScreenGui")
+rootGui.Name = randomString(12)
+rootGui.ResetOnSpawn = false
+pcall(function() rootGui.Parent = CoreGui end)
+if not rootGui.Parent then
+	rootGui.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+
+-- ==========================================
+-- ฟังก์ชันตรวจสอบคีย์
+-- ==========================================
+local function verifyAndConsumeKey(inputKey)
+	-- เช็ค Owner Key (ใช้ซ้ำได้หลายคน ไม่ลบออกจากระบบ)
+	if inputKey == DatabaseKeys.OwnerKey then
+		return 3153600000, "คีย์มาสเตอร์เจ้าของ (ใช้ซ้ำได้หลายคน)"
+	end
+	
+	-- เช็คคีย์ถาวร 100 ปี (ใช้แล้วลบทิ้ง 1 คนต่อ 1 คีย์)
+	for i, k in ipairs(DatabaseKeys.PermanentKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.PermanentKeys, i)
+			return 3153600000, "คีย์ถาวร 100 ปี"
+		end
+	end
+	
+	-- เช็คคีย์รายวัน
+	for i, k in ipairs(DatabaseKeys.DayKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.DayKeys, i)
+			return 86400, "1 วัน"
+		end
+	end
+	
+	-- เช็คคีย์รายชั่วโมง
+	for i, k in ipairs(DatabaseKeys.HourKeys) do
+		if k == inputKey then
+			table.remove(DatabaseKeys.HourKeys, i)
+			return 3600, "1 ชั่วโมง"
+		end
+	end
+	
+	return 0, nil
+end
+
+local function saveKeySession(duration)
+	local expireTime = os.time() + duration
+	pcall(function() writefile(KEY_FILE_NAME, HttpService:JSONEncode({ ExpireAt = expireTime })) end)
+end
+
+local function checkExistingSession()
+	if not pcall(function() readfile(KEY_FILE_NAME) end) then return false end
+	local success, result = pcall(function() return HttpService:JSONDecode(readfile(KEY_FILE_NAME)) end)
+	if success and result and result.ExpireAt then
+		if result.ExpireAt - os.time() > 0 then return true
+		else
+			pcall(function() delfile(KEY_FILE_NAME) end)
+			return false
+		end
+	end
+	return false
+end
+
+-- ==========================================
+-- 1. หน้าต่างใส่คีย์ (สคริปต์เอ๋อ)
+-- ==========================================
+local keyOverlay = Instance.new("Frame")
+keyOverlay.Size = UDim2.new(1, 0, 1, 0)
+keyOverlay.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+keyOverlay.BackgroundTransparency = 0.8
+keyOverlay.Parent = rootGui
+
+local keyCard = Instance.new("Frame")
+keyCard.Size = UDim2.new(0, 360, 0, 210)
+keyCard.AnchorPoint = Vector2.new(0.5, 0.5)
+keyCard.Position = UDim2.new(0.5, 0, 0.5, 0)
+keyCard.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+keyCard.Parent = keyOverlay
+
+local cardStroke = Instance.new("UIStroke")
+cardStroke.Color = Color3.fromRGB(200, 40, 40)
+cardStroke.Thickness = 2
+cardStroke.Parent = keyCard
+
+Instance.new("UICorner", keyCard).CornerRadius = UDim.new(0, 10)
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 45)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Text = "🔥 สคริปต์เอ๋อ • AUTH SYSTEM"
+keyTitle.TextColor3 = Color3.fromRGB(255, 60, 60)
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.TextSize = 13
+keyTitle.Parent = keyCard
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(0.85, 0, 0, 40)
+keyBox.Position = UDim2.new(0.075, 0, 0, 55)
+keyBox.BackgroundColor3 = Color3.fromRGB(28, 28, 35)
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.PlaceholderText = "กรอกคีย์ของคุณที่นี่..."
+keyBox.Font = Enum.Font.Gotham
+keyBox.TextSize = 12
+keyBox.ClearTextOnFocus = false
+keyBox.Parent = keyCard
+Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0, 6)
+
+local errorNotice = Instance.new("TextLabel")
+errorNotice.Size = UDim2.new(0.85, 0, 0, 25)
+errorNotice.Position = UDim2.new(0.075, 0, 0, 100)
+errorNotice.BackgroundTransparency = 1
+errorNotice.Text = "❌ คีย์ไม่ถูกต้อง หรือถูกใช้งานไปแล้ว"
+errorNotice.TextColor3 = Color3.fromRGB(255, 80, 80)
+errorNotice.Font = Enum.Font.GothamSemibold
+errorNotice.TextSize = 11
+errorNotice.Visible = false
+errorNotice.Parent = keyCard
+
+local verifyBtn = Instance.new("TextButton")
+verifyBtn.Size = UDim2.new(0.85, 0, 0, 40)
+verifyBtn.Position = UDim2.new(0.075, 0, 0, 138)
+verifyBtn.BackgroundColor3 = Color3.fromRGB(180, 35, 35)
+verifyBtn.Text = "⚡ ยืนยันเข้าสู่ระบบสคริปต์เอ๋อ"
+verifyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+verifyBtn.Font = Enum.Font.GothamBold
+verifyBtn.TextSize = 13
+verifyBtn.Parent = keyCard
+Instance.new("UICorner", verifyBtn).CornerRadius = UDim.new(0, 6)
+
+-- ==========================================
+-- 2. ระบบฟาร์มและค้นหาเป้าหมาย (กรองเส้นเขียว)
+-- ==========================================
+local function getClosestFarmNPCHead()
+	local closestHead = nil
+	local shortestDist = FarmConfig.MaxDistance
+	local myChar = localPlayer.Character
+	if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+	local myRoot = myChar.HumanoidRootPart
+
+	for _, obj in pairs(Workspace:GetDescendants()) do
+		if obj:IsA("Model") and obj ~= myChar then
+			local isPlayer = Players:GetPlayerFromCharacter(obj)
+			if not isPlayer then
+				local humanoid = obj:FindFirstChildOfClass("Humanoid")
+				local head = obj:FindFirstChild("Head")
+
+				if humanoid and humanoid.Health > 0 and head then
+					local hasGreenHighlight = false
+					for _, child in ipairs(obj:GetChildren()) do
+						if child:IsA("Highlight") then
+							if child.FillColor.G > 0.5 or child.OutlineColor.G > 0.5 then
+								hasGreenHighlight = true
+								break
+							end
+						end
+					end
+
+					if not hasGreenHighlight then
+						local dist = (head.Position - myRoot.Position).Magnitude
+						if dist < shortestDist then
+							shortestDist = dist
+							closestHead = head
+						end
+					end
+				end
+			end
+		end
+	end
+	return closestHead
+end
+
+local function triggerShoot()
+	local char = localPlayer.Character
+	if not char then return end
+	local tool = char:FindFirstChildOfClass("Tool")
+	if tool then pcall(function() tool:Activate() end) end
+end
+
+local function updateSkeletonESP()
+	for model, lines in pairs(activeSkeletons) do
+		if not model or not model.Parent or not model:FindFirstChildOfClass("Humanoid") or model:FindFirstChildOfClass("Humanoid").Health <= 0 then
+			for _, line in pairs(lines) do line:Remove() end
+			activeSkeletons[model] = nil
+		end
+	end
+
+	if not FarmConfig.SkeletonESP then return end
+
+	for _, obj in pairs(Workspace:GetDescendants()) do
+		if obj:IsA("Model") and obj ~= localPlayer.Character then
+			local isPlayer = Players:GetPlayerFromCharacter(obj)
+			if not isPlayer then
+				local humanoid = obj:FindFirstChildOfClass("Humanoid")
+				local head = obj:FindFirstChild("Head")
+				local root = obj:FindFirstChild("HumanoidRootPart")
+
+				if humanoid and humanoid.Health > 0 and head and root then
+					if not activeSkeletons[obj] then
+						local line = Drawing.new("Line")
+						line.Visible = false
+						line.Color = Color3.fromRGB(255, 60, 60)
+						line.Thickness = 1.5
+						activeSkeletons[obj] = {line}
+					end
+
+					local headPos, onScreen1 = camera:WorldToViewportPoint(head.Position)
+					local rootPos, onScreen2 = camera:WorldToViewportPoint(root.Position)
+					local lines = activeSkeletons[obj]
+					if onScreen1 and onScreen2 and lines and lines[1] then
+						lines[1].From = Vector2.new(headPos.X, headPos.Y)
+						lines[1].To = Vector2.new(rootPos.X, rootPos.Y)
+						lines[1].Visible = true
+					elseif lines and lines[1] then
+						lines[1].Visible = false
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ==========================================
+-- 3. เมนูหลัก (สคริปต์เอ๋อ UI Theme)
+-- ==========================================
+local mainFrame, openButton
+
+local function buildFarmHub()
+	openButton = Instance.new("TextButton")
+	openButton.Name = "OpenMenuBtn"
+	openButton.Size = UDim2.new(0, 130, 0, 36)
+	openButton.Position = UDim2.new(0.02, 0, 0.12, 0)
+	openButton.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+	openButton.Text = "⚙️ เมนูสคริปต์เอ๋อ"
+	openButton.TextColor3 = Color3.fromRGB(255, 60, 60)
+	openButton.Font = Enum.Font.GothamBold
+	openButton.TextSize = 12
+	openButton.Parent = rootGui
+	Instance.new("UICorner", openButton).CornerRadius = UDim.new(0, 6)
+	
+	local openStroke = Instance.new("UIStroke")
+	openStroke.Color = Color3.fromRGB(200, 40, 40)
+	openStroke.Thickness = 1
+	openStroke.Parent = openButton
+
+	mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainHubFrame"
+	mainFrame.Size = UDim2.new(0, 300, 0, 290)
+	mainFrame.Position = UDim2.new(0.02, 0, 0.20, 0)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+	mainFrame.Visible = true
+	mainFrame.Parent = rootGui
+	Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 10)
+
+	local mainStroke = Instance.new("UIStroke")
+	mainStroke.Color = Color3.fromRGB(180, 40, 40)
+	mainStroke.Thickness = 1.5
+	mainStroke.Parent = mainFrame
+
+	local topBar = Instance.new("Frame")
+	topBar.Size = UDim2.new(1, 0, 0, 40)
+	topBar.BackgroundColor3 = Color3.fromRGB(160, 30, 30)
+	topBar.Parent = mainFrame
+	Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 10)
+
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Size = UDim2.new(1, 0, 1, 0)
+	titleLabel.BackgroundTransparency = 1
+	titleLabel.Text = "🔥 สคริปต์เอ๋อ • FARM HUB"
+	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	titleLabel.Font = Enum.Font.GothamBold
+	titleLabel.TextSize = 12
+	titleLabel.Parent = topBar
+
+	local function createToggle(name, posY, configKey, callback)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(0.9, 0, 0, 42)
+		btn.Position = UDim2.new(0.05, 0, 0, posY)
+		btn.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+		btn.Font = Enum.Font.GothamSemibold
+		btn.TextSize = 12
+		btn.Parent = mainFrame
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+		local function updateVisual()
+			if FarmConfig[configKey] then
+				btn.BackgroundColor3 = Color3.fromRGB(40, 160, 80)
+				btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+				btn.Text = name .. " : [ เปิด ]"
+			else
+				btn.BackgroundColor3 = Color3.fromRGB(25, 25, 32)
+				btn.TextColor3 = Color3.fromRGB(180, 180, 180)
+				btn.Text = name .. " : [ ปิด ]"
+			end
+		end
+
+		updateVisual()
+		btn.MouseButton1Click:Connect(function()
+			FarmConfig[configKey] = not FarmConfig[configKey]
+			updateVisual()
+			if callback then callback(FarmConfig[configKey]) end
+		end)
+	end
+
+	createToggle("🎯 ล็อคหัว (ไม่ยิงเส้นเขียว)", 55, "LockNPC", function(state)
+		if not state then currentTarget = nil end
+	end)
+
+	createToggle("🔫 ยิงอัตโนมัติ (Auto Shoot)", 105, "AutoShoot")
+
+	createToggle("💀 แสดงโครงกระดูก (NPC ESP)", 155, "SkeletonESP", function(state)
+		if not state then
+			for _, lines in pairs(activeSkeletons) do
+				for _, line in pairs(lines) do line:Remove() end
+			end
+			activeSkeletons = {}
+		end
+	end)
+
+	local closeMenuBtn = Instance.new("TextButton")
+	closeMenuBtn.Size = UDim2.new(0.9, 0, 0, 38)
+	closeMenuBtn.Position = UDim2.new(0.05, 0, 0, 225)
+	closeMenuBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+	closeMenuBtn.Text = "❌ ซ่อนหน้าต่างนี้"
+	closeMenuBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	closeMenuBtn.Font = Enum.Font.GothamBold
+	closeMenuBtn.TextSize = 12
+	closeMenuBtn.Parent = mainFrame
+	Instance.new("UICorner", closeMenuBtn).CornerRadius = UDim.new(0, 6)
+
+	closeMenuBtn.MouseButton1Click:Connect(function()
+		FarmConfig.MenuVisible = not FarmConfig.MenuVisible
+		mainFrame.Visible = FarmConfig.MenuVisible
+	end)
+
+	openButton.MouseButton1Click:Connect(function()
+		FarmConfig.MenuVisible = not FarmConfig.MenuVisible
+		mainFrame.Visible = FarmConfig.MenuVisible
+	end)
+end
+
+-- ==========================================
+-- 4. ลูปการทำงานเบื้องหลัง (Heartbeat)
+-- ==========================================
+RunService.Heartbeat:Connect(function()
+	if FarmConfig.LockNPC then
+		if not currentTarget or not currentTarget.Parent or (currentTarget.Position - camera.CFrame.Position).Magnitude > FarmConfig.MaxDistance then
+			currentTarget = getClosestFarmNPCHead()
+		end
+		if currentTarget then
+			camera.CFrame = CFrame.new(camera.CFrame.Position, currentTarget.Position)
+		end
+	end
+
+	if FarmConfig.AutoShoot and FarmConfig.LockNPC and currentTarget then
+		local tickTime = tick()
+		if tickTime - lastShotTime >= FarmConfig.ShootDelay then
+			lastShotTime = tickTime
+			triggerShoot()
+		end
+	end
+
+	updateSkeletonESP()
+end)
+
+-- ==========================================
+-- 5. การจัดการปุ่มยืนยันคีย์
+-- ==========================================
+verifyBtn.MouseButton1Click:Connect(function()
+	local duration, keyType = verifyAndConsumeKey(keyBox.Text)
+	if duration > 0 then
+		saveKeySession(duration)
+		keyOverlay:Destroy()
+		buildFarmHub()
+		print("✅ ปลดล็อกสคริปต์เอ๋อสำเร็จ! ประเภทคีย์: " .. keyType)
+	else
+		errorNotice.Text = "❌ คีย์ไม่ถูกต้อง หรือถูกใช้งานไปแล้ว"
+		errorNotice.Visible = true
+		task.delay(2.5, function()
+			if errorNotice then errorNotice.Visible = false end
+		end)
+	end
+end)
+
+keyBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed then verifyBtn:Activate() end
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == FarmConfig.MenuKey then
+		if mainFrame then
+			FarmConfig.MenuVisible = not FarmConfig.MenuVisible
+			mainFrame.Visible = FarmConfig.MenuVisible
+		end
+	end
+end)
+
+if checkExistingSession() then
+	keyOverlay:Destroy()
+	buildFarmHub()
+	print("🔓 ยินดีต้อนรับกลับสู่สคริปต์เอ๋อ! เซสชันยังใช้งานได้ปกติ")
+end
